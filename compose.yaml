@@ -14,8 +14,9 @@ services:
       - --entrypoints.websecure.address=:443
       - --entrypoints.web.http.redirections.entryPoint.to=websecure
       - --entrypoints.web.http.redirections.entryPoint.scheme=https
-      - --certificatesresolvers.myresolver.acme.tlschallenge=true
-      - --certificatesresolvers.myresolver.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory
+      - --entrypoints.web.http.redirections.entryPoint.permanent=true
+      - --certificatesresolvers.myresolver.acme.httpchallenge=true
+      - --certificatesresolvers.myresolver.acme.httpchallenge.entrypoint=web
       - --certificatesresolvers.myresolver.acme.email=your-email@example.com
       - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
       - --log.level=INFO
@@ -33,6 +34,28 @@ services:
       - "traefik.http.routers.traefik.rule=Host(`traefik.localhost`)"
       - "traefik.http.routers.traefik.entrypoints=websecure"
       - "traefik.http.routers.traefik.tls=true"
+      - "traefik.http.routers.traefik.service=api@internal"
+
+  whoami:
+    image: traefik/whoami
+    networks:
+      - traefik-frontend-v3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.whoami.entrypoints=websecure"
+      - "traefik.http.routers.whoami.rule=Host(`whoami.localhost`)"
+      - "traefik.http.routers.whoami.tls=true"
+
+  maildev:
+    image: maildev/maildev
+    networks:
+      - traefik-frontend-v3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.maildev.entrypoints=websecure"
+      - "traefik.http.routers.maildev.rule=Host(`maildev.localhost`)"
+      - "traefik.http.routers.maildev.tls=true"
+      - "traefik.http.services.maildev.loadbalancer.server.port=1080"
 
   nginx:
     image: nginx:alpine
@@ -47,7 +70,6 @@ services:
       - "traefik.http.routers.nginx.rule=Host(`nginx.localhost`)"
       - "traefik.http.routers.nginx.entrypoints=websecure"
       - "traefik.http.routers.nginx.tls=true"
-      - "traefik.http.routers.nginx.tls.certresolver=myresolver"
       - "traefik.http.services.nginx.loadbalancer.server.port=80"
 
   nginx-app:
@@ -63,32 +85,8 @@ services:
       - "traefik.http.routers.app.rule=Host(`app.localhost`)"
       - "traefik.http.routers.app.entrypoints=websecure"
       - "traefik.http.routers.app.tls=true"
-      - "traefik.http.routers.app.tls.certresolver=myresolver"
       - "traefik.http.services.app.loadbalancer.server.port=80"
-
-  whoami:
-    image: traefik/whoami
-    networks:
-      - traefik-frontend-v3
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.whoami.entrypoints=websecure"
-      - "traefik.http.routers.whoami.rule=Host(`whoami.localhost`)"
-      - "traefik.http.routers.whoami.tls=true"
-      - "traefik.http.routers.whoami.tls.certresolver=myresolver"
-
-  maildev:
-    image: maildev/maildev
-    networks:
-      - traefik-frontend-v3
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.maildev.entrypoints=websecure"
-      - "traefik.http.routers.maildev.rule=Host(`maildev.localhost`)"
-      - "traefik.http.routers.maildev.tls=true"
-      - "traefik.http.routers.maildev.tls.certresolver=myresolver"
-      - "traefik.http.services.maildev.loadbalancer.server.port=1080"
 
 networks:
   traefik-frontend-v3:
-    external: true
+    driver: bridge
