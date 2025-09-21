@@ -1,18 +1,19 @@
+# Dockerfile pour vulnerable-app
 FROM node:18-alpine
 
 WORKDIR /app
 
-# Copie des fichiers package
+# Copier les fichiers package.json et package-lock.json
 COPY package*.json ./
 
-# Installation des dépendances
+# Installer les dépendances
 RUN npm install
 
-# Copie du code source
+# Copier tout le code source de l'application
 COPY . .
 
-# Exposition du port
+# Exposer le port
 EXPOSE 3000
 
-# Commande de démarrage
+# Commande pour démarrer l'application
 CMD ["npm", "start"]
